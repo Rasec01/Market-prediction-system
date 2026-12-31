@@ -4,7 +4,7 @@ import pytest
 
 from src.backtest import backtest, make_signal, summary
 from src.features import make_features
-from src.model import walk_forward
+from src.model import forecast_quality, walk_forward
 
 
 def prices(n=1200, seed=1):
@@ -38,6 +38,14 @@ def test_changing_future_prices_does_not_change_past_forecasts():
     p2 = walk_forward(make_features(changed), **kw)["prediction"]
     before = p1.index < close.index[k]
     pd.testing.assert_series_equal(p1[before], p2[before])
+
+
+def test_hit_rate_comes_with_its_baseline():
+    df = pd.DataFrame({"prediction": [1.0, 1.0, -1.0, -1.0, 1.0], "target": [0.01, 0.02, 0.01, -0.01, 0.03]})
+    q = forecast_quality(df, horizon=5)
+    assert q["hit_rate"] == pytest.approx(0.8)
+    assert q["always_up_hit_rate"] == pytest.approx(0.8)
+    assert q["ic_standard_error"] == pytest.approx(1.0)
 
 
 def test_backtest_trades_on_the_next_day_and_charges_costs():
