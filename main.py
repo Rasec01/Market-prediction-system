@@ -35,7 +35,7 @@ def main():
     df = walk_forward(df, horizon=a.horizon, min_train=a.min_train, step=a.step)
 
     print("\nForecast quality (out of sample):")
-    for k, v in forecast_quality(df).items():
+    for k, v in forecast_quality(df, a.horizon).items():
         print(f"  {k:<26}{v:.4f}" if isinstance(v, float) else f"  {k:<26}{v}")
 
     bt = backtest(df, make_signal(df, a.threshold), a.cost_bps)
