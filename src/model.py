@@ -37,9 +37,17 @@ def walk_forward(df: pd.DataFrame, horizon: int = 5, min_train: int = 756, step:
     return df
 
 
-def forecast_quality(df: pd.DataFrame) -> dict:
-    """Information coefficient (rank correlation) and hit rate on out-of-sample rows."""
+def forecast_quality(df: pd.DataFrame, horizon: int = 5) -> dict:
+    """
+    Information coefficient (rank correlation) and hit rate on out-of-sample rows.
+
+    Daily rows of an h-day return overlap, so only about len / h of them are
+    independent: the standard error of the IC is roughly sqrt(h / len).
+    `always_up_hit_rate` is the score of forecasting a rise every time.
+    """
     oos = df.dropna(subset=["prediction", "target"])
     ic = oos["prediction"].corr(oos["target"], method="spearman")
     hit = float((np.sign(oos["prediction"]) == np.sign(oos["target"])).mean())
-    return {"oos_days": len(oos), "information_coefficient": float(ic), "hit_rate": hit}
+    return {"oos_days": len(oos), "information_coefficient": float(ic),
+            "ic_standard_error": float(np.sqrt(horizon / len(oos))),
+            "hit_rate": hit, "always_up_hit_rate": float((oos["target"] > 0).mean())}
